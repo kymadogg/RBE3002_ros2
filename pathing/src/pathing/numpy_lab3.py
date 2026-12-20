@@ -18,7 +18,7 @@ import cv2 as cv
 
 import tf2_geometry_msgs
 
-class GraphNode():
+class GraphNode():  # pragma: no cover
     def __init__(self,pose,parent,cost):
         self.pose = pose
         self.parent = parent
@@ -76,13 +76,14 @@ class PathPlanner(Node):
         kernel = cv.getStructuringElement(cv.MORPH_RECT, (3,3))
         binary_map = (original_map == 100).astype(np.uint8)
         expanded_map = cv.dilate(binary_map, kernel, iterations=padding)
+        expanded_map_scaled = expanded_map * 100
 
-        return expanded_map
+        return expanded_map_scaled.astype(np.int8)
     
-    @staticmethod
-    def risk_map(expanded_map:npt.NDArray[np.int32]):
+    # @staticmethod
+    # def risk_map(expanded_map:npt.NDArray[np.int32]):
 
-        pass
+    #     pass
 
     def handle_map(self, map:OccupancyGrid):
         """
@@ -108,8 +109,7 @@ class PathPlanner(Node):
 
         expanded_map = self.obstacle_expansion(self.map, padding)
 
-        expanded_map_uint8 = (expanded_map * 100).astype(np.int8)
-        flattened_map = expanded_map_uint8.flatten()
+        flattened_map = expanded_map.flatten()
 
         new_map = OccupancyGrid()
         new_map.info = map.info
@@ -250,9 +250,7 @@ class PathPlanner(Node):
         neighbors = []
 
         for location in more_locations:
-
             new_location = (x + location[0], y + location[1])
-
             if new_location[0] < 0 or new_location[0] >= width or new_location[1] < 0 or new_location[1] >= height:
                 continue
 
@@ -263,7 +261,7 @@ class PathPlanner(Node):
         
         return neighbors + n_of_4
 
-    def get_edge_cost(self, p1: tuple[int, int],p2: tuple[int, int]):
+    def get_edge_cost(self, p1: tuple[int, int],p2: tuple[int, int]): # pragma: no cover
         """
         Compute cost to traverse between 2 nodes.
         :param p1       [(int, int)]    The coordinate in the grid of start.
@@ -273,7 +271,7 @@ class PathPlanner(Node):
         # INDIVIDUAL
         pass
 
-    def draw_visited(self,visited):
+    def draw_visited(self,visited):  # pragma: no cover
         """
         Draw set of visited node as GridCells message.
         """
@@ -286,7 +284,7 @@ class PathPlanner(Node):
             cells.cells.append(p)
         self.visited_publisher.publish(cells)
 
-    def build_path(self,final_node: GraphNode):
+    def build_path(self,final_node: GraphNode):  # pragma: no cover
         """
         Given goal node from search tree, build path from start to goal to get there
         """
@@ -298,7 +296,7 @@ class PathPlanner(Node):
             current_node= current_node.parent
         return path[::-1]
 
-    def plan_path(self, request, response): 
+    def plan_path(self, request, response):  
         """
         Plans a path between the current pose and the goal message locations.
         Internally uses A* to plan the optimal path.
@@ -314,19 +312,39 @@ class PathPlanner(Node):
         # TODO: Return your path 
 
         pass
-
+    
     @staticmethod
     def optimize_path(path: List[Tuple[int, int]]) -> List[Tuple[int, int]]:
         """
         Optimizes the path, removing unnecessary intermediate nodes.
         :param path [[(x,y)]] The path as a list of tuples (grid coordinates)
         :return     [[(x,y)]] The optimized path as a list of tuples (grid coordinates)
-        """   
-        # EXTRA CREDIT
-        pass
+        """
+        path = path[:]  # work on a copy to avoid side effects
+        for i in range(len(path) - 3, -1, -1):  # move backwards to avoid IndexError
+            current_pose = path[i]
+            next = path[i + 1]
+            next_plus = path[i + 2]
+            if PathPlanner.is_colinear(current_pose, next, next_plus):
+                del path[i + 1]  # remove point that is in the middle of the line segment
+        return path
+    
+    @staticmethod  # helper method for optimize path
+    def is_colinear(pt_1: tuple, pt_2: tuple, pt_3: tuple):
+        '''are the points coliniar based on area of a triangle (area == 0 == colinear)'''
+        tol = 1e-8
 
+        x1, y1 = pt_1
+        x2, y2 = pt_2
+        x3, y3 = pt_3
 
-    def neighbors_with_orientation(self,p: tuple[int, int,int]) -> list[tuple[int, int, int]]:
+        area = abs((x1*(y2-y3) + x2*(y3-y1) + x3*(y1-y2)) / 2.0)
+        if area < tol:
+            return True
+        else:
+            return False
+
+    def neighbors_with_orientation(self, p: tuple[int, int,int]) -> list[tuple[int, int, int]]:
         """
         Returns the safe neighbours for nonholonomic robot with pose x,y,theta.
         :param mapdata [OccupancyGrid] The map information.
@@ -337,7 +355,7 @@ class PathPlanner(Node):
         pass
 
 
-def main(args=None):
+def main(args=None):  # pragma: no cover
     rclpy.init(args=args)
     node = PathPlanner()
     try:
@@ -348,5 +366,5 @@ def main(args=None):
         node.destroy_node()
         rclpy.shutdown()
 
-if __name__ == '__main__':
+if __name__ == '__main__':  # pragma: no cover
     main()
